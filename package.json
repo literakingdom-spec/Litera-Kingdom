@@ -17,6 +17,7 @@
     "test:api": "node --test tests/api.test.ts"
   },
   "dependencies": {
+    "chart.js": "^4.6.3",
     "next": "^16.5.1",
     "postgres": "^4.3.0",
     "react": "^19.3.1",

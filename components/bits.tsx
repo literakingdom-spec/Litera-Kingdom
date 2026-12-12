@@ -54,25 +54,3 @@ export const day = (d: Date | string | null) =>
   d ? new Intl.DateTimeFormat('en-PH', { month: 'short', day: 'numeric', timeZone: 'Asia/Manila' }).format(new Date(d)) : 'Never'
 export const when = (d: Date | string | null) =>
   d ? new Intl.DateTimeFormat('en-PH', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Manila' }).format(new Date(d)) : 'Never'
-
-export function Bars({ rows, mark, color }: {
-  rows: { label: string; value: number | null; detail: string; color?: string }[]; mark?: { at: number; label: string }; color?: string
-}) {
-  return (
-    <div className="stack-s">
-      <div className="bars">
-        {rows.map((r) => (
-          <div className="bar" key={r.label} title={`${r.label}: ${r.detail}`}>
-            <span className="small">{r.label}</span>
-            <div className="track" aria-hidden="true">
-              {r.value !== null && <div className="fill" style={{ width: `${r.value}%`, background: r.color ?? color }} />}
-              {mark && <span className="mark" style={{ left: `${mark.at}%` }} />}
-            </div>
-            <span className="num small">{percent(r.value)}<span className="sr"> {r.detail}</span></span>
-          </div>
-        ))}
-      </div>
-      {mark && <p className="small muted">The dashed line marks {mark.label}, {mark.at}%.</p>}
-    </div>
-  )
-}

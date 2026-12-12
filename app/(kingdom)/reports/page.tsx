@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
-import { Bars, Head, percent } from '@/components/bits'
+import { Head, percent } from '@/components/bits'
+import { Chart } from '@/components/chart'
 import { SectionFilter } from '@/components/filter'
 import { PrintButton } from '@/components/ui'
 import { requireTeacher } from '@/lib/auth'
@@ -25,7 +26,7 @@ export default async function Reports({ searchParams }: { searchParams: Promise<
         <section className="panel stack-s">
           <h2>Pretest and posttest</h2>
           {r.tests.length === 0 ? <p className="muted">No test results yet.</p> : <>
-            <Bars rows={[
+            <Chart kind="bars" name="Average score" percent rows={[
               { label: 'Pretest', value: test('pretest')?.average ?? null, detail: `${test('pretest')?.taken ?? 0} taken`, color: '#b9780a' },
               { label: 'Posttest', value: test('posttest')?.average ?? null, detail: `${test('posttest')?.taken ?? 0} taken` },
             ]} />
@@ -36,8 +37,10 @@ export default async function Reports({ searchParams }: { searchParams: Promise<
         </section>
         <section className="panel stack-s">
           <h2>Average score by attraction</h2>
-          <Bars mark={{ at: settings.pass_percent, label: 'the passing score' }}
-            rows={r.zones.map((z) => ({ label: z.name, value: z.average, detail: z.tried ? `${z.students} students, ${z.passed} of ${z.tried} levels passed` : 'no scores yet' }))} />
+          {r.zones.some((z) => z.average !== null) ? (
+            <Chart kind="bars" name="Average score" percent mark={{ at: settings.pass_percent, label: 'Passing score' }}
+              rows={r.zones.map((z) => ({ label: z.name, value: z.average, detail: z.tried ? `${z.students} ${z.students === 1 ? 'student' : 'students'}, ${z.passed} of ${z.tried} levels passed` : 'No scores yet' }))} />
+          ) : <p className="muted">Scores appear here after students sync.</p>}
         </section>
       </div>
       <section className="panel stack-s">
@@ -52,7 +55,7 @@ export default async function Reports({ searchParams }: { searchParams: Promise<
       {!section && r.sections.length > 0 && (
         <section className="panel stack-s">
           <h2>Average score by section</h2>
-          <Bars rows={r.sections.map((s) => ({ label: s.name, value: s.average, detail: `${s.students} students` }))} />
+          <Chart kind="bars" name="Average score" percent rows={r.sections.map((s) => ({ label: s.name, value: s.average, detail: `${s.students} ${s.students === 1 ? 'student' : 'students'}` }))} />
         </section>
       )}
       <section className="panel stack-s no-print">

@@ -33,6 +33,27 @@ export async function classReport(sectionId?: string) {
   return { zones, tests, sections, questions, both: pairs[0] }
 }
 
+/** What the Kingdom map charts. Days are counted in Philippine time. */
+export async function kingdomReport() {
+  const sql = db()
+  const [zones, days, levels] = await Promise.all([
+    sql`select a.name, avg(l.best_percent)::numeric as average, count(distinct l.student_id)::int as students
+        from attractions a left join level_results l on l.attraction_key = a.key and l.best_percent is not null
+        group by a.key order by a.number`,
+    sql`select to_char(d, 'YYYY-MM-DD') as day, count(a.id)::int as finished, count(distinct a.student_id)::int as students
+        from generate_series((now() at time zone 'Asia/Manila')::date - 13, (now() at time zone 'Asia/Manila')::date, interval '1 day') d
+        left join attempts a on (a.completed_at at time zone 'Asia/Manila')::date = d::date
+        group by d order by d`,
+    sql`select n as level, count(g.student_id) filter (where g.levels_completed < g.levels_total)::int as students,
+          (select count(*)::int from student_progress p join users u on u.id = p.student_id
+           where u.is_active and p.levels_completed = p.levels_total) as finished
+        from generate_series(1, (select coalesce(max(levels_total), 0) from student_progress)) n
+        left join (select p.* from student_progress p join users u on u.id = p.student_id where u.is_active) g on g.current_level = n
+        group by n order by n`,
+  ])
+  return { zones, days, levels }
+}
+
 const REPORTS = {
   students: (section: ReturnType<typeof only>) => db()`
     select u.school_id as "School ID", u.full_name as "Full name", u.grade as "Grade level", u.section as "Section",

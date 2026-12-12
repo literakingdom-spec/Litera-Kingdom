@@ -9,7 +9,7 @@ const C = {
   red: '#d2601a', violet: '#4a5a86', pink: '#c4543c', teal: '#2b7b78', amber: '#e08a1e', wine: '#7d2f14', blue: '#1f5566',
 }
 const OUT = new URL('../public/', import.meta.url)
-for (const d of ['attractions', 'ranks', 'badges', 'avatars', 'levels']) mkdirSync(new URL(d, OUT), { recursive: true })
+for (const d of ['attractions', 'ranks', 'badges', 'avatars', 'levels', 'kingdom']) mkdirSync(new URL(d, OUT), { recursive: true })
 const save = (name, w, h, body, title) =>
   writeFileSync(new URL(name, OUT),
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img"><title>${title}</title>` +
@@ -107,42 +107,46 @@ const pegasus = (col) =>
   p('M-2 -10q-24 -6 -26 -32q18 4 34 22Z', '#fff', 3) + c(32, -38, 2.2, C.ink, 0)
 
 // ── Attractions (400 x 300, standing on y = 252) ──
+// flat: the plain picture. live: parts that move get a class. solid: only what stands still, for the 2.5D thickness.
+let mode = 'flat'
+const moves = (cls, body) => (mode === 'flat' ? body : mode === 'live' ? `<g class="${cls}">${body}</g>` : '')
+const flatOnly = (body) => (mode === 'flat' ? body : '')
 const A = {
   'story-castle': () =>
     r(52, 108, 58, 142, '#efd9a6') + r(290, 108, 58, 142, '#efd9a6') +
     [52, 290].map((x) => range(3).map((i) => r(x - 4 + i * 23, 92, 18, 20, '#efd9a6', 2)).join('') + r(x - 4, 108, 66, 10, '#d3ab66', 2) +
       p(`M${x + 18} 172v-16a11 11 0 0 1 22 0v16Z`, C.gold) + line(`M${x + 8} 200h14M${x + 34} 218h14M${x + 10} 136h10`, '#d3ab66', 5)).join('') +
-    flag(81, 92, C.red) + flag(319, 92, C.red) +
+    moves('wave', flag(81, 92, C.red)) + moves('wave', flag(319, 92, C.red)) +
     temple(112, 246, 176, 96, C.blue, 4) + g(200, 112, 0.4, owl()) + g(200, 206, 0.62, book(C.red)) + line('M180 199h13M180 207h13M207 199h13M207 207h13', C.sea, 3),
   'plot-twist-coaster': () => {
     const hill = 'M18 236C70 236 70 92 122 92S168 226 214 226S300 220 300 150S212 92 212 156S268 232 384 214'
     return [[58, 196], [122, 100], [170, 206], [352, 226]].map(([x, y]) => column(x - 8, y, 16, 250 - y)).join('') +
       line(hill, C.ink, 22) + line(hill, C.red, 14) + line(hill, '#fbd9a8', 4) +
       `<path d="${hill}" fill="none" stroke="${C.ink}" stroke-width="22" stroke-dasharray="3 17" stroke-linecap="butt" opacity=".55"/>` +
-      g(128, 74, 1, p('M-34 -8q-30 -8 -34 -34q22 12 40 12q-12 -8 -14 -18q26 12 34 34Z', '#fff', 3) +
+      (mode === 'live' ? '<g class="cart">' : '') + (mode === 'solid' ? '' : g(mode === 'flat' ? 128 : 0, mode === 'flat' ? 74 : -23, mode === 'flat' ? 1 : 0.62, p('M-34 -8q-30 -8 -34 -34q22 12 40 12q-12 -8 -14 -18q26 12 34 34Z', '#fff', 3) +
         p('M-36 -16h60q22 0 22 20q0 8 -8 8h-66q-8 0 -8 -8Z', C.gold) + c(-20, 14, 8, C.deep, 3) + c(22, 14, 8, C.deep, 3) +
-        c(-10, -28, 12, '#eac095', 3) + p('M-23 -30a13 13 0 0 1 26 0Z', C.teal, 3) + c(14, -28, 12, '#b97f54', 3) + p('M1 -30a13 13 0 0 1 26 0Z', C.violet, 3), 6) +
-      flag(296, 102, C.teal)
+        c(-10, -28, 12, '#eac095', 3) + p('M-23 -30a13 13 0 0 1 26 0Z', C.teal, 3) + c(14, -28, 12, '#b97f54', 3) + p('M1 -30a13 13 0 0 1 26 0Z', C.violet, 3), mode === 'flat' ? 6 : 0)) + (mode === 'live' ? '</g>' : '') +
+      moves('wave', flag(296, 102, C.teal))
   },
   'mystery-manor': () =>
-    c(322, 68, 32, '#fbdf95') + c(312, 60, 5, '#ecd27f', 0) + c(332, 78, 7, '#ecd27f', 0) +
+    flatOnly(c(322, 68, 32, '#fbdf95') + c(312, 60, 5, '#ecd27f', 0) + c(332, 78, 7, '#ecd27f', 0)) +
     r(74, 120, 70, 130, '#5d7590') + r(258, 136, 66, 114, '#5d7590') + p('M60 122l49 -66l49 66Z', '#24384c') + p('M246 138l45 -50l45 50Z', '#24384c') +
     r(140, 96, 122, 154, '#7389a3') + p('M124 100l20 -44h114l20 44Z', '#24384c') +
     [[92, 140], [274, 156]].map(([x, y]) => p(`M${x} ${y + 36}v-20a16 16 0 0 1 32 0v20Z`, C.gold) + line(`M${x + 16} ${y + 2}v34M${x} ${y + 18}h32`, C.ink, 3)).join('') +
-    p('M160 140q20 -22 40 0q-20 20 -40 0ZM204 140q20 -22 40 0q-20 20 -40 0Z', C.gold) + c(181, 140, 6, C.ink, 0) + c(223, 140, 6, C.ink, 0) +
+    moves('blink', p('M160 140q20 -22 40 0q-20 20 -40 0ZM204 140q20 -22 40 0q-20 20 -40 0Z', C.gold) + c(181, 140, 6, C.ink, 0) + c(223, 140, 6, C.ink, 0)) +
     column(156, 184, 14, 62) + column(232, 184, 14, 62) + r(144, 168, 114, 12, C.marble) +
     p('M180 250v-38a21 21 0 0 1 42 0v38Z', '#15303b') + c(201, 216, 8, C.gold, 0) + p('M197 220h8l4 20h-16Z', C.gold, 0) +
     g(352, 226, 0.56, sphinx()) + r(318, 246, 72, 8, C.marble, 2, 3),
   'poetry-carousel': () =>
     r(184, 104, 32, 130, '#f3cf8f') + line('M200 110v120', C.pink, 6) +
-    g(104, 186, 0.86, pegasus('#fff')) + g(200, 194, 0.95, pegasus('#9cc5c3')) + g(298, 186, 0.86, pegasus('#fbdf95')) +
+    moves('bob', g(104, 186, 0.86, pegasus('#fff'))) + moves('bob b2', g(200, 194, 0.95, pegasus('#9cc5c3'))) + moves('bob b3', g(298, 186, 0.86, pegasus('#fbdf95'))) +
     e(200, 244, 158, 16, C.marble) + p('M42 244v8q0 18 158 18t158 -18v-8q0 16 -158 16t-158 -16Z', C.pink) +
     p('M36 104q80 -62 164 -68q84 6 164 68Z', '#fff') +
     p('M36 104q80 -62 164 -68q-68 22 -98 68ZM168 104q8 -44 32 -68q24 24 32 68ZM298 104q-30 -46 -98 -68q84 6 164 68Z', C.pink, 3) +
     p('M36 104h328v10q-13 18 -27 0q-14 18 -27 0q-14 18 -28 0q-13 18 -27 0q-14 18 -27 0q-14 18 -28 0q-13 18 -27 0q-14 18 -27 0q-14 18 -28 0q-13 18 -27 0q-14 18 -27 0q-13 18 -28 0Z', C.gold, 3) +
     g(200, 20, 0.44, lyre()),
   'treasure-island': () =>
-    e(200, 250, 186, 30, C.sea, 0) + g(318, 176, 1.05, ship()) + p('M34 254q30 -58 132 -60q92 2 122 56q-60 18 -130 18t-124 -14Z', C.sand) + line('M74 246q14 -6 26 0M214 250q16 -6 28 0', C.sandDark, 5) +
+    flatOnly(e(200, 250, 186, 30, C.sea, 0)) + moves('rock', g(318, 176, 1.05, ship())) + p('M34 254q30 -58 132 -60q92 2 122 56q-60 18 -130 18t-124 -14Z', C.sand) + line('M74 246q14 -6 26 0M214 250q16 -6 28 0', C.sandDark, 5) +
     p('M84 208q-2 -56 18 -96l12 4q-16 42 -12 90Z', '#a0622d') +
     p('M106 114q-50 -26 -72 8q34 -8 72 -8ZM106 114q-40 2 -46 46q22 -30 46 -46ZM106 114q2 -50 48 -52q-28 22 -48 52ZM106 114q44 -14 66 22q-32 -20 -66 -22ZM106 114q-20 -44 -60 -32q36 6 60 32Z', C.leaf, 3) +
     c(102, 122, 7, '#8a6444', 3) + c(116, 122, 7, '#8a6444', 3) +
@@ -154,7 +158,7 @@ const A = {
     [-58, -30, 30, 58].map((a) => { const [x1, y1] = polar(200, 250, 100, a - 90), [x2, y2] = polar(200, 250, 178, a - 90); return line(`M${f(x1)} ${f(y1)}L${f(x2)} ${f(y2)}`, C.shade, 6) }).join('') +
     r(110, 142, 180, 104, '#15303b') + p('M110 142h62q-4 60 -46 98h-16ZM290 142h-62q4 60 46 98h16Z', C.red) + line('M128 150q0 40 -8 70M146 150q0 36 -18 66M272 150q0 40 8 70M254 150q0 36 18 66', '#a8480f', 4) +
     column(96, 136, 16, 108) + column(288, 136, 16, 108) + r(80, 118, 240, 16, C.marble) + p('M76 118L200 66L324 118Z', C.amber) + r(72, 240, 256, 18, C.marble) +
-    g(176, 176, 0.66, mask(true, C.gold), -8) + g(226, 188, 0.66, mask(false, '#8fbcbc'), 8) + star(200, 98, 13, '#fff'),
+    moves('rock', g(176, 176, 0.66, mask(true, C.gold), -8)) + moves('rock b2', g(226, 188, 0.66, mask(false, '#8fbcbc'), 8)) + star(200, 98, 13, '#fff'),
 }
 const SKY = {
   'story-castle': ['#bcd6d4', '#a9ad5c'], 'plot-twist-coaster': ['#fbdcae', '#b4b565'], 'mystery-manor': ['#7f95a8', '#6f7d4a'],
@@ -185,6 +189,91 @@ save('kingdom-map.svg', 1200, 640,
   [[392, 240, 0.7], [812, 236, 0.8], [846, 250, 0.65], [196, 452, 0.8], [538, 590, 0.6], [1052, 356, 0.5]].map((a) => cypress(...a)).join('') +
   Object.entries(PLACES).map(([key, [x, y, s]]) => `<g id="${key}" transform="translate(${x} ${y}) scale(${s})">${e(200, 254, 178, 22, '#949b4d', 0)}${A[key]()}</g>`).join('') +
   cloud(140, 90, 1) + cloud(1080, 70, 1.2), 'Map of Litera Kingdom')
+
+// ── 2.5D kingdom for the dashboard: a floating island with buildings that have real thickness ──
+// Each building is its own file, so the page can place, lift and link it. Opening a file with
+// #still at the end (castle.svg#still) stops its motion.
+const MOTION = `<style>@media (prefers-reduced-motion:no-preference){` +
+  `#still:not(:target) .wave{animation:wave 2.6s ease-in-out infinite alternate}#still:not(:target) .bob{animation:bob 2.4s ease-in-out infinite alternate}` +
+  `#still:not(:target) .b2{animation-delay:-1.2s}#still:not(:target) .b3{animation-delay:-2s}#still:not(:target) .rock{animation:rock 3.4s ease-in-out infinite alternate}` +
+  `#still:not(:target) .blink{animation:blink 6s linear infinite}#still:not(:target) .cart{animation:ride 11s linear infinite}#still:not(:target) .fall{animation:fall 1.6s linear infinite}}` +
+  `.wave{transform-box:fill-box;transform-origin:0 100%}.rock{transform-box:fill-box;transform-origin:50% 90%}.blink{transform-box:fill-box;transform-origin:50% 50%}` +
+  `.cart{offset-path:path('M18 236C70 236 70 92 122 92S168 226 214 226S300 220 300 150S212 92 212 156S268 232 384 214');offset-distance:24%}` +
+  `@keyframes wave{to{transform:skewY(7deg) scaleX(.86)}}@keyframes bob{from{transform:translateY(5px)}to{transform:translateY(-8px)}}@keyframes rock{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}` +
+  `@keyframes blink{0%,91%,97%,100%{transform:scaleY(1)}94%{transform:scaleY(.08)}}@keyframes fall{to{stroke-dashoffset:-60}}` +
+  `@keyframes ride{0%{offset-distance:0%;opacity:0}4%{opacity:1}32%{offset-distance:20%}46%{offset-distance:46%}62%{offset-distance:72%}78%{offset-distance:97%;opacity:1}82%,100%{offset-distance:100%;opacity:0}}</style>`
+const scene = (name, box, body, title) =>
+  writeFileSync(new URL(`kingdom/${name}.svg`, OUT),
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}" role="img"><title>${title}</title>${MOTION}<g id="still" stroke-linejoin="round" stroke-linecap="round">${body}</g></svg>\n`)
+const mix = (a, b, t) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, '0')).join('')
+
+const SIDE = {
+  'story-castle': ['#b99659', '#8a6a38'], 'plot-twist-coaster': ['#9c4413', '#6d2c0d'], 'mystery-manor': ['#3f566f', '#22354a'],
+  'poetry-carousel': ['#a5462f', '#74301f'], 'treasure-island': ['#b98d4b', '#86602c'], 'drama-theater': ['#b9a36c', '#86723f'],
+}
+for (const [key, draw] of Object.entries(A)) {
+  mode = 'solid'
+  // The building's outline in one colour, stacked behind it to make the thickness.
+  const solid = draw().replace(/ opacity="[^"]*"/g, '').replace(/fill="(?!none)[^"]*"/g, 'fill="currentColor"').replace(/stroke="[^"]*"/g, 'stroke="currentColor"')
+  mode = 'live'
+  const steps = 13, at = (i) => `x="${f(i * 2)}" y="${f(i * -1.25)}"`
+  scene(key, '-14 -34 456 322',
+    `<ellipse cx="226" cy="254" rx="206" ry="25" fill="#3f4d1f" opacity=".32"/><defs><g id="s">${solid}</g></defs><use href="#s" ${at(steps + 1.4)} color="${C.ink}"/>` +
+    range(steps).map((i) => `<use href="#s" ${at(steps - i)} color="${mix(SIDE[key][1], SIDE[key][0], i / (steps - 1))}"/>`).join('') + draw(), NAMES[key])
+  mode = 'flat'
+}
+
+const pts = (list) => list.map(([x, y], i) => `${i ? 'L' : 'M'}${f(x)} ${f(y)}`).join('')
+/** Grass on top, and rock facets underneath, lit from the left. */
+const island = ({ cx, cy, rx, ry, depth }, onTop, fall) => {
+  const at = (deg, k = 1) => {
+    const t = (deg * Math.PI) / 180, n = k * (1 + 0.012 * Math.sin(3 * t + 1) + 0.014 * Math.sin(5 * t + 2) + 0.008 * Math.sin(11 * t))
+    const square = (v) => Math.sign(v) * Math.abs(v) ** 0.74 // fuller corners than an ellipse, so the buildings fit
+    return [cx + rx * n * square(Math.cos(t)), cy + ry * n * square(Math.sin(t))]
+  }
+  const ring = (k) => pts(range(90).map((i) => at(i * 4, k))) + 'Z'
+  const rim = range(25).map((i) => at(-6 + i * 8)), under = (i) => Math.sin((Math.PI * i) / 24)
+  const jag = (i, s) => Math.sin(i * 2.4 + s) * 0.5 + Math.sin(i * 5.1 + s) * 0.5
+  const mid = rim.map(([x, y], i) => [cx + (x - cx) * 0.9, y + depth * (0.18 + 0.42 * under(i) + 0.08 * jag(i, 1))])
+  const low = rim.map(([x, y], i) => [cx + (x - cx) * (0.66 + 0.04 * jag(i, 4)), y + depth * (0.2 + 0.78 * under(i) + 0.15 * jag(i, 2))])
+  const tier = (top, bottom, light, dark) => range(24).map((i) => {
+    const tone = Math.min(1, Math.max(0, 1 - i / 24 + (i % 2 ? 0.14 : -0.1))), col = mix(light, dark, tone)
+    return `<path d="${pts([top[i], top[i + 1], bottom[i + 1], bottom[i]])}Z" fill="${col}" stroke="${col}" stroke-width="1.5"/>`
+  }).join('')
+  const shape = pts([...rim, ...[...low].reverse()]) + 'Z'
+  return `<path d="${shape}" fill="${C.ink}" ${S(9)}/><path d="${ring(1)}" fill="${C.ink}" ${S(9)}/>` +
+    tier(mid, low, '#b98b58', '#5f3e27') + tier(rim, mid, '#d8aa70', '#855a37') + (fall ?? '') +
+    `<path d="${ring(1)}" fill="#6d7a33" transform="translate(0 13)"/><path d="${ring(1)}" fill="#b4b95f"/><path d="${ring(0.9)}" fill="#c3c770"/>` + onTop
+}
+const path3 = (d, w = 26) => line(d, '#8f7138', w + 4).replace('<path', '<path transform="translate(0 5)"') + line(d, '#f1d9a4', w)
+const tree = (x, y, s, kind) => `<ellipse cx="${x + 12 * s}" cy="${y + 2}" rx="${30 * s}" ry="${8 * s}" fill="#3f4d1f" opacity=".3"/>` + kind(x, y, s)
+const pond = (x, y, rx, ry) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="#6d7a33"/><ellipse cx="${x}" cy="${y + 5}" rx="${rx - 4}" ry="${ry - 5}" fill="${C.sea}"/>` +
+  range(5).map((i) => line(`M${f(x - rx * 0.7 + i * rx * 0.3)} ${f(y + (i % 2 ? 12 : -ry * 0.5))}q7 -6 14 0t14 0`, '#8fc0c0', 3.5)).join('')
+/** Water running from the pond over the edge. */
+const falls = (x, top, w, h) => `<path d="M${x - w / 2} ${top}h${w}l-5 ${h}q${-(w / 2 - 5)} 16 ${-(w - 10)} 0Z" fill="#5fa3ad"/>` +
+  range(4).map((i) => `<path class="fall" d="M${f(x - w / 2 + 10 + i * ((w - 20) / 3))} ${top}v${h - 6}" fill="none" stroke="#e9f7f5" stroke-width="5" stroke-dasharray="${16 + i * 4} ${44 - i * 4}"/>`).join('') +
+  range(5).map((i) => c(f(x - w / 2 + 4 + i * ((w - 8) / 4)), top + h + (i % 2 ? 7 : 1), 13 + (i % 2) * 4, '#fff', 0)).join('')
+
+scene('island', '0 0 1200 790', island({ cx: 600, cy: 345, rx: 560, ry: 215, depth: 190 },
+  path3('M600 250C560 330 360 290 300 330S330 450 440 462S760 470 840 410S980 330 920 262M600 250C640 330 700 350 760 438M600 250C500 270 340 290 250 262') +
+  pond(915, 462, 168, 46) + `<path d="M872 488L862 548Q900 560 938 538L934 486Z" fill="${C.sea}"/>` +
+  [[436, 206, 0.75], [770, 206, 0.8], [124, 356, 0.8], [1090, 340, 0.75], [446, 396, 0.6], [742, 384, 0.62]].map((a) => tree(...a, olive)).join('') +
+  [[418, 248, 0.6], [790, 244, 0.65], [154, 388, 0.75], [1062, 374, 0.6], [470, 530, 0.6], [736, 528, 0.6], [760, 516, 0.5]].map((a) => tree(...a, cypress)).join(''),
+  falls(900, 548, 74, 128)), 'The floating island of Litera Kingdom')
+scene('island-tall', '0 0 760 1270', island({ cx: 380, cy: 590, rx: 350, ry: 500, depth: 170 },
+  path3('M380 190V1030M380 300H200M380 300H560M380 640H200M380 640H560M380 970H200M380 970H560', 30) +
+  pond(548, 968, 152, 60) + `<path d="M520 1016L516 1074Q548 1090 584 1070L580 1012Z" fill="${C.sea}"/>` +
+  [[380, 172, 0.8], [84, 470, 0.7], [690, 470, 0.7], [380, 480, 0.62]].map((a) => tree(...a, olive)).join('') +
+  [[344, 160, 0.6], [416, 160, 0.6], [380, 800, 0.7], [60, 780, 0.7], [704, 780, 0.7]].map((a) => tree(...a, cypress)).join(''),
+  falls(550, 1074, 68, 110)), 'The floating island of Litera Kingdom')
+
+// Clouds: a lit top over a shaded copy of itself.
+const puffs = (list, h) => [['#9db6ea', 15], ['#cfdcf8', 7], ['#ffffff', 0]].map(([col, dy]) =>
+  `<g fill="${col}" transform="translate(0 ${dy})">${list.map(([x, y, rad]) => `<circle cx="${x}" cy="${y}" r="${rad}"/>`).join('')}${h}</g>`).join('')
+scene('cloud', '0 0 320 170', puffs([[62, 104, 38], [116, 76, 52], [184, 66, 56], [244, 96, 44], [278, 118, 24], [36, 122, 22]], '<rect x="30" y="100" width="256" height="42" rx="21"/>'), 'Cloud')
+scene('title-cloud', '0 0 900 330', puffs(
+  [[92, 170, 70], [172, 104, 78], [282, 84, 76], [392, 66, 60], [490, 72, 66], [604, 84, 78], [716, 102, 80], [806, 168, 72], [150, 222, 66], [270, 238, 62], [400, 244, 60], [520, 244, 62], [640, 236, 64], [752, 220, 66]],
+  '<rect x="90" y="96" width="720" height="150" rx="60"/>'), 'Cloud')
 
 // ── Level pictures for the sample stories ──
 const starry = (n) => range(n).map((i) => star((i * 137) % 390 + 5, (i * 71) % 130 + 8, 2 + (i % 3) * 1.8, C.gold, 0)).join('')
