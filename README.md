@@ -3,7 +3,7 @@
 The teacher dashboard and phone API for Litera Kingdom, a Greek mythology amusement park where Grade 7 students learn literature.
 
 - **Dashboard** (this website): teachers add stories, passages and questions, score essays, manage sections and students, and download reports.
-- **API** (`/api/v1`): the Android and iOS app signs students in, downloads stories for offline play and syncs progress. See [docs/API.md](docs/API.md).
+- **API** (`/api/v1`): the Android and iOS app signs students in, downloads stories for offline play and syncs progress. See [docs/MOBILE-APP-GUIDE.md](docs/MOBILE-APP-GUIDE.md).
 
 Built with Next.js on Vercel, Postgres on Supabase, and Cloudinary for pictures.
 
