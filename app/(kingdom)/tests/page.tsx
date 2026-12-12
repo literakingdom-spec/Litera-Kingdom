@@ -33,14 +33,14 @@ export default async function Tests() {
       </Head>
       <section className="panel">
         {tests.length === 0 ? <p>No tests yet. Choose Add test to make a pretest.</p> : (
-          <div className="scroll"><table>
+          <div className="scroll"><table className="cards">
             <thead><tr><th>Test</th><th>For</th><th>Status</th><th className="r">Questions</th><th className="r">Taken</th><th className="r">Average</th></tr></thead>
             <tbody>{tests.map((t) => (
               <tr key={t.id}>
                 <td><Link href={`/tests/${t.id}`}><strong>{t.title}</strong></Link><div className="small muted">{t.kind === 'pretest' ? 'Pretest' : 'Posttest'}</div></td>
-                <td>{t.grade ?? 'Every grade level'}</td>
-                <td><span className={`tag ${t.status === 'published' ? 'good' : 'warn'}`}>{t.status === 'published' ? 'Published' : 'Draft'}</span></td>
-                <td className="r">{t.questions}</td><td className="r">{t.taken}</td><td className="r">{percent(t.average)}</td>
+                <td data-label="For">{t.grade ?? 'Every grade level'}</td>
+                <td data-label="Status"><span className={`tag ${t.status === 'published' ? 'good' : 'warn'}`}>{t.status === 'published' ? 'Published' : 'Draft'}</span></td>
+                <td className="r" data-label="Questions">{t.questions}</td><td className="r" data-label="Taken">{t.taken}</td><td className="r" data-label="Average">{percent(t.average)}</td>
               </tr>))}</tbody>
           </table></div>
         )}

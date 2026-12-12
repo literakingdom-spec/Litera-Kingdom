@@ -39,13 +39,13 @@ export function RankForm({ ranks }: { ranks: RankRow[] }) {
   const set = (i: number, patch: Partial<RankRow>) => { setRows(rows.map((r, n) => (n === i ? { ...r, ...patch } : r))) }
   return (
     <form className="stack-s" onSubmit={(e) => { e.preventDefault(); run(() => saveRanks(rows), () => dialog?.done('Ranks saved')) }}>
-      <div className="scroll"><table>
+      <div className="scroll"><table className="rank-edit">
         <thead><tr><th>Badge</th><th>Title</th><th>Stars needed</th></tr></thead>
         <tbody>{rows.map((r, i) => (
           <tr key={r.number}>
-            <td style={{ width: '6rem' }}><img src={r.image_url ?? `/ranks/${r.number}.svg`} alt={`Rank ${r.number}`} width={64} /></td>
-            <td style={{ minWidth: '12rem' }}><input aria-label={`Title of rank ${r.number}`} value={r.title} onChange={(e) => set(i, { title: e.target.value })} /></td>
-            <td style={{ width: '9rem' }}><input type="number" min={0} disabled={i === 0} aria-label={`Stars for rank ${r.number}`} value={r.min_stars} onChange={(e) => set(i, { min_stars: Number(e.target.value) })} /></td>
+            <td style={{ width: '4rem' }}><img src={r.image_url ?? `/ranks/${r.number}.svg`} alt={`Rank ${r.number}`} width={52} /></td>
+            <td style={{ minWidth: '8rem' }}><input aria-label={`Title of rank ${r.number}`} value={r.title} onChange={(e) => set(i, { title: e.target.value })} /></td>
+            <td style={{ width: '6rem' }}><input type="number" min={0} disabled={i === 0} aria-label={`Stars for rank ${r.number}`} value={r.min_stars} onChange={(e) => set(i, { min_stars: Number(e.target.value) })} /></td>
           </tr>))}</tbody>
       </table></div>
       {error && <p className="note bad" role="alert">{error}</p>}

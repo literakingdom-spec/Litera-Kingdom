@@ -94,12 +94,12 @@ export default async function Student({ params }: { params: Promise<{ id: string
       <section className="panel stack-s">
         <h2>Best score on each level</h2>
         {levels === 0 ? <p className="muted">No stories are published for this grade level yet.</p> : (
-          <div className="scroll"><table>
+          <div className="scroll"><table className="cards">
             <thead><tr><th>Attraction</th>{Array.from({ length: levels }, (_, i) => <th key={i}>Level {i + 1}</th>)}</tr></thead>
             <tbody>{progress.map((z) => (
-              <tr key={z.key}><td><strong>{z.name}</strong></td>{z.levels.map((l) => {
+              <tr key={z.key}><td><strong>{z.name}</strong></td>{z.levels.map((l, i) => {
                 const state = l.passed ? 'good' : l.pending_review ? 'warn' : l.best_percent === null ? '' : outcomeFor(l.best_percent, settings) === 'retry' ? 'warn' : 'bad'
-                return <td key={l.passage_id} title={l.story_title}><span className={`tag ${state}`}>
+                return <td key={l.passage_id} data-label={`Level ${i + 1}`} title={l.story_title}><span className={`tag ${state}`}>
                   {l.best_percent !== null ? percent(l.best_percent) : l.pending_review ? 'Waiting for score' : l.unlocked ? 'Not started' : 'Locked'}{l.passed && ' ★'}</span></td>
               })}</tr>))}</tbody>
           </table></div>
@@ -108,12 +108,12 @@ export default async function Student({ params }: { params: Promise<{ id: string
       <section className="panel stack-s">
         <h2>Recent activity</h2>
         {attempts.length === 0 ? <p className="muted">Nothing has been synced from this student’s phone yet.</p> : (
-          <div className="scroll"><table>
+          <div className="scroll"><table className="cards">
             <thead><tr><th>Activity</th><th>Completed</th><th className="r">Score</th><th className="r">Percent</th><th>Result</th></tr></thead>
             <tbody>{attempts.map((a) => {
               const [tone, label] = a.assessment_id ? ['', 'Test'] : OUTCOME[outcomeFor(a.percent, settings)]
-              return <tr key={a.id}><td><strong>{a.place}</strong><div className="small muted">{a.title}</div></td><td className="small">{when(a.completed_at)}</td>
-                <td className="r">{a.score} / {a.max_score}</td><td className="r">{percent(a.percent)}</td><td><span className={`tag ${tone}`}>{label}</span></td></tr>
+              return <tr key={a.id}><td><strong>{a.place}</strong><div className="small muted">{a.title}</div></td><td className="small" data-label="Completed">{when(a.completed_at)}</td>
+                <td className="r" data-label="Score">{a.score} / {a.max_score}</td><td className="r" data-label="Percent">{percent(a.percent)}</td><td data-label="Result"><span className={`tag ${tone}`}>{label}</span></td></tr>
             })}</tbody>
           </table></div>
         )}

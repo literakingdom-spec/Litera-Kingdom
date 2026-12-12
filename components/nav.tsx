@@ -1,6 +1,7 @@
 'use client'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { useState } from 'react'
 
 const icon = (d: string) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
 const GROUPS: [string, [string, string, string][]][] = [
@@ -32,19 +33,30 @@ const Arches = () => (
 
 export function Nav({ essays }: { essays: number }) {
   const path = usePathname()
+  const [open, setOpen] = useState(false) // phones only: wide screens always show the menu
+  const here = (href: string) => (href === '/' ? path === '/' : path.startsWith(href))
+  const current = GROUPS.flatMap(([, items]) => items).find(([href]) => here(href))
   return (
-    <nav className="nav" aria-label="Dashboard">
-      {GROUPS.map(([title, items]) => (
-        <div className="group" key={title} role="group" aria-label={title || 'Home'}>
-          {title && <span className="title" aria-hidden="true">{title}</span>}
-          {items.map(([href, label, d]) => (
-            <Link key={href} href={href} aria-current={(href === '/' ? path === '/' : path.startsWith(href)) ? 'page' : undefined}>
-              {icon(d)}{label}{href === '/essays' && essays > 0 && <span className="count">{essays}</span>}
-            </Link>
-          ))}
-        </div>
-      ))}
-      <Arches />
-    </nav>
+    <div className="menu" onKeyDown={(e) => { if (e.key === 'Escape') setOpen(false) }}>
+      <button type="button" className="menu-button" aria-expanded={open} aria-controls="menu" onClick={() => setOpen(!open)}>
+        {icon(open ? 'M6 6l12 12M18 6 6 18' : 'M4 7h16M4 12h16M4 17h16')}
+        <span>{open ? 'Close menu' : 'Menu'}</span>
+        {!open && essays > 0 && <span className="count" aria-label={`${essays} essays to score`}>{essays}</span>}
+        {!open && current && <strong>{current[1]}</strong>}
+      </button>
+      <nav id="menu" className={`nav${open ? ' open' : ''}`} aria-label="Dashboard">
+        {GROUPS.map(([title, items]) => (
+          <div className="group" key={title} role="group" aria-label={title || 'Home'}>
+            {title && <span className="title" aria-hidden="true">{title}</span>}
+            {items.map(([href, label, d]) => (
+              <Link key={href} href={href} aria-current={here(href) ? 'page' : undefined} onClick={() => setOpen(false)}>
+                {icon(d)}{label}{href === '/essays' && essays > 0 && <span className="count">{essays}</span>}
+              </Link>
+            ))}
+          </div>
+        ))}
+        <Arches />
+      </nav>
+    </div>
   )
 }

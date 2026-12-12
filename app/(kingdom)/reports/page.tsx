@@ -43,9 +43,9 @@ export default async function Reports({ searchParams }: { searchParams: Promise<
       <section className="panel stack-s">
         <h2>Questions students find hardest</h2>
         {hard.length === 0 ? <p className="muted">{r.questions.length ? 'No question averages below the passing score.' : 'Scores appear here after students sync.'}</p> : (
-          <div className="scroll"><table>
+          <div className="scroll"><table className="cards">
             <thead><tr><th>Question</th><th>Where</th><th className="r">Answered</th><th className="r">Average score</th></tr></thead>
-            <tbody>{hard.map((q) => <tr key={q.question_id}><td>{q.prompt}</td><td className="muted">{q.place}</td><td className="r">{q.answered}</td><td className="r">{percent(q.average)}</td></tr>)}</tbody>
+            <tbody>{hard.map((q) => <tr key={q.question_id}><td>{q.prompt}</td><td className="muted" data-label="Where">{q.place}</td><td className="r" data-label="Answered">{q.answered}</td><td className="r" data-label="Average score">{percent(q.average)}</td></tr>)}</tbody>
           </table></div>
         )}
       </section>

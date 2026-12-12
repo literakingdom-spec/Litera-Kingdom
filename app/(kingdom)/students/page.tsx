@@ -38,17 +38,17 @@ export default async function Students({ searchParams }: { searchParams: Promise
       </div>
       <section className="panel">
         {students.length === 0 ? <p>{q || section ? 'No students match. Try another name or section.' : 'No students have registered yet. They can register in the app, or at /register on this website.'}</p> : (
-          <div className="scroll"><table>
+          <div className="scroll"><table className="cards roster">
             <thead><tr><th>Student</th><th>Grade and section</th><th>Progress</th><th>Rank</th><th className="r">Stars</th><th className="r">Coins</th><th className="r">Average</th><th>Last online</th><th><span className="sr">Edit</span></th></tr></thead>
             <tbody>{students.map((s) => (
               <tr key={s.id}>
                 <td><div className="person"><img className="avatar" src={s.avatar_url ?? '/avatars/athena.svg'} alt="" />
                   <div><Link href={`/students/${s.id}`}><strong>{s.full_name}</strong></Link><div className="small muted num">{s.school_id}{!s.is_active && ', turned off'}</div></div></div></td>
-                <td>{s.grade}, {s.section}</td>
-                <td><LevelProgress at={s} /></td>
-                <td><Rank s={s} /></td>
-                <td className="r">{s.stars}</td><td className="r">{s.coins}</td><td className="r">{percent(s.average)}</td>
-                <td className="small muted" style={{ whiteSpace: 'nowrap' }}>{day(s.last_seen_at)}</td>
+                <td data-label="Section">{s.grade}, {s.section}</td>
+                <td data-label="Progress"><LevelProgress at={s} /></td>
+                <td data-label="Rank"><Rank s={s} /></td>
+                <td className="r" data-label="Stars">{s.stars}</td><td className="r" data-label="Coins">{s.coins}</td><td className="r" data-label="Average">{percent(s.average)}</td>
+                <td className="small muted" data-label="Last online" style={{ whiteSpace: 'nowrap' }}>{day(s.last_seen_at)}</td>
                 <td><Modal className="btn s" label="Edit" aria={`Edit ${s.full_name}`} title="Edit student account">
                   <StudentForm grades={grades} student={{ id: s.id, full_name: s.full_name, school_id: s.school_id, section_id: s.section_id, is_active: s.is_active }} />
                 </Modal></td>

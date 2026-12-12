@@ -31,7 +31,7 @@ export default async function Classes() {
       {GROUPS.map(([key, title]) => (
         <section className="panel" key={key}>
           <h2>{title}</h2>
-          <div className="scroll"><table>
+          <div className="scroll"><table className="cards grades">
             <thead><tr><th>Grade level</th><th>Sections</th><th><span className="sr">Actions</span></th></tr></thead>
             <tbody>{grades.filter((g) => g.category === key).map((g) => (
               <tr key={g.id}>
