@@ -65,22 +65,23 @@ export async function gradeEssay(teacherId: string, attemptId: string, questionI
 type AttemptInput = {
   id?: unknown; passage_id?: unknown; assessment_id?: unknown; version?: unknown; completed_at?: unknown; answers?: unknown
 }
-type Saved = { id: unknown; result: 'accepted' | 'duplicate' | 'already_taken' | 'rejected'; reason?: string }
+type Saved = { id: unknown; result: 'accepted' | 'duplicate' | 'already_taken' | 'rejected'; code?: string; reason?: string }
 
 /** Scores and stores one attempt made on the phone. Sending it twice changes nothing. */
 export async function saveAttempt(studentId: string, input: AttemptInput): Promise<Saved> {
-  const reject = (reason: string): Saved => ({ id: input?.id ?? null, result: 'rejected', reason })
-  if (!input || !isUuid(input.id)) return reject('id must be a UUID made on the phone.')
+  const reject = (code: string, reason: string): Saved => ({ id: input?.id ?? null, result: 'rejected', code, reason })
+  const once: Saved = { id: input?.id ?? null, result: 'already_taken', code: 'already_taken', reason: 'This test can be taken once.' }
+  if (!input || !isUuid(input.id)) return reject('bad_id', 'id must be a UUID made on the phone.')
   const id = input.id.toLowerCase()
   const sql = db()
 
   const [existing] = await sql`select student_id from attempts where id = ${id}`
-  if (existing) return existing.student_id === studentId ? { id, result: 'duplicate' } : reject('That id is already in use.')
+  if (existing) return existing.student_id === studentId ? { id, result: 'duplicate' } : reject('id_in_use', 'That id is already in use.')
 
   const answers = (input.answers && typeof input.answers === 'object' && !Array.isArray(input.answers)
     ? input.answers : null) as Record<string, unknown> | null
-  if (!answers) return reject('answers must be an object of question id to response.')
-  if (JSON.stringify(answers).length > 200_000) return reject('The answers are too long.')
+  if (!answers) return reject('bad_answers', 'answers must be an object of question id to response.')
+  if (JSON.stringify(answers).length > 200_000) return reject('too_long', 'The answers are too long.')
   const version = Number.isInteger(input.version) && Math.abs(input.version as number) < 2 ** 31 ? (input.version as number) : 0
 
   let passageId: string | null = null, assessmentId: string | null = null
@@ -88,17 +89,17 @@ export async function saveAttempt(studentId: string, input: AttemptInput): Promi
   if (isUuid(input.assessment_id)) {
     assessmentId = input.assessment_id
     const [found] = await sql`select 1 from assessments where id = ${assessmentId}`
-    if (!found) return reject('This test no longer exists.')
+    if (!found) return reject('test_removed', 'This test no longer exists.')
     const [taken] = await sql`select 1 from attempts where assessment_id = ${assessmentId} and student_id = ${studentId}`
-    if (taken) return { id, result: 'already_taken', reason: 'This test can be taken once.' }
+    if (taken) return { ...once, id }
     shown = await questionsShown({ assessmentId }, version)
   } else if (isUuid(input.passage_id)) {
     passageId = input.passage_id
     const [p] = await sql`select story_id from passages where id = ${passageId}`
-    if (!p) return reject('This level no longer exists.')
+    if (!p) return reject('level_removed', 'This level no longer exists.')
     shown = await questionsShown({ storyId: p.story_id, passageId }, version)
-  } else return reject('Send a passage_id or an assessment_id.')
-  if (!shown?.questions.length) return reject('This activity is not published.')
+  } else return reject('no_target', 'Send a passage_id or an assessment_id.')
+  if (!shown?.questions.length) return reject('not_published', 'This activity is not published.')
 
   const at = new Date(typeof input.completed_at === 'string' ? input.completed_at : NaN)
   const completedAt = Number.isNaN(at.getTime()) || at.getTime() > Date.now() || at.getFullYear() < 2020 ? new Date() : at
@@ -117,7 +118,7 @@ export async function saveAttempt(studentId: string, input: AttemptInput): Promi
       values (${id}, ${studentId}, ${passageId}, ${assessmentId}, ${shownVersion}, 'pending_review',
               ${rows.reduce((n, r) => n + r.max_score, 0)}, ${completedAt})
       on conflict do nothing returning 1`
-    if (!inserted.length) return { id, result: assessmentId ? 'already_taken' : 'duplicate' }
+    if (!inserted.length) return assessmentId ? { ...once, id } : { id, result: 'duplicate' }
     await tx`insert into attempt_answers ${tx(rows)}`
     await settle(tx, id)
     return { id, result: 'accepted' }

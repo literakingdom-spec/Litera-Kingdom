@@ -8,6 +8,12 @@ For the developer building the Android and iOS app. It explains how the game is 
 | **Teacher website** | https://litera-kingdom.vercel.app/login (teachers only, not used by the app) |
 | **Quick check** | Open https://litera-kingdom.vercel.app/api/v1/config in a browser. It needs no sign-in |
 
+> **Changed on 17 December 2026**, nothing removed:
+> - Every error now has a `code` beside the sentence. See [Error codes](#error-codes).
+> - A rejected attempt in `/sync` now has a `code` beside `reason`. See [8. Offline play and sync](#8-offline-play-and-sync).
+> - An address that does not exist now answers `404` in JSON, with code `not_found`.
+> - New: [Limits](#limits), including the 4 MB limit on one request, and how to [run your own test server](#11-testing).
+
 **Contents:** [1. How the game is organized](#1-how-the-game-is-organized) · [2. What to call on each screen](#2-what-to-call-on-each-screen) · [3. Request basics](#3-request-basics) · [4. Accounts](#4-accounts) · [5. Content](#5-content) · [6. Question types](#6-question-types) · [7. Scoring on the phone](#7-scoring-on-the-phone) · [8. Offline play and sync](#8-offline-play-and-sync) · [9. Progress, unlocking and rewards](#9-progress-unlocking-and-rewards) · [10. Avatar photos](#10-avatar-photos) · [11. Testing](#11-testing) · [12. Checklist](#12-checklist)
 
 ## 1. How the game is organized
@@ -92,10 +98,10 @@ Teachers can change names, stars, scores and stories at any time. Read these fro
 - Picture addresses in replies are complete URLs.
 - Allow up to 60 seconds for `/sync`.
 
-Errors look like this, and the sentence is written for the student, so you can show it as it is:
+Errors look like this. `error` is a sentence written for the student, so you can show it as it is. `code` never changes, so use it to decide what to do or to show your own translated text:
 
 ```json
-{ "error": "That school ID and password do not match." }
+{ "error": "That school ID and password do not match.", "code": "wrong_login" }
 ```
 
 | Status | Meaning | What the app should do |
@@ -108,7 +114,43 @@ Errors look like this, and the sentence is written for the student, so you can s
 | 429 | Too many tries | Show the message and wait |
 | 500 or higher, or no reply | Server or connection problem | Keep everything and try again later |
 
-A wrong path or method can return HTML or an empty body, so check the status before you parse JSON.
+A wrong method on a real address, such as `DELETE /me`, returns `405` with an empty body. A request over 4 MB is stopped by the host before it reaches the API, and returns `413` with a body that is not ours. Check the status before you parse JSON.
+
+### Error codes
+
+| `code` | Status | Comes from | What the app should do |
+|---|---|---|---|
+| `wrong_login` | 401 | `/auth/login` | Show the message |
+| `account_off` | 403 | `/auth/login` | The teacher turned the account off. Show the message |
+| `teacher_account` | 403 | `/auth/login` | Teachers use the website. Show the message |
+| `too_many_tries` | 429 | `/auth/login`, `/auth/register`, `/me/password` | Show the message and wait |
+| `signed_out` | 401 | Any call that needs sign-in | Go to sign-in. **Keep the unsent attempts** |
+| `bad_school_id`, `bad_name`, `bad_password`, `bad_section`, `bad_avatar` | 422 | `/auth/register`, `/me`, `/me/password` | Show the message beside that field |
+| `school_id_taken` | 422 | `/auth/register` | Show the message and offer sign-in |
+| `section_removed` | 422 | `/auth/register` | Load `/config` again and let the student choose again |
+| `wrong_password` | 422 | `/me/password` | The current password is wrong. Show the message |
+| `not_found` | 404 | `/stories/:id`, `/assessments/:id`, unknown addresses | Remove it from the phone |
+| `uploads_off` | 503 | `/me/avatar-upload` | Offer the drawings in `config.avatars` |
+| `bad_json`, `bad_attempts`, `bad_date` | 400, 422 | Any call that takes a body, `/sync` | A bug in the app. Log it |
+| `server_error` | 500 | Anywhere | Keep everything and try again later |
+
+`signed_out` covers an ended token, a deleted student and an account the teacher turned off. The app should do the same thing for all three. If the account was turned off, the sign-in that follows answers `account_off`, so the student still sees why.
+
+New codes may be added later. Treat a code you do not know by its status, using the table at the top of this section.
+
+### Limits
+
+| What | Limit |
+|---|---|
+| School ID | 3 to 30 letters, numbers, dots, dashes or underscores, starting with a letter or number |
+| Full name | 2 to 120 characters |
+| Password | 8 to 200 characters |
+| Wrong passwords | 10 in 15 minutes per school ID, then a 15-minute wait |
+| Registrations | 200 an hour from one internet address |
+| Attempts in one `/sync` | 50 |
+| `answers` in one attempt | 200,000 characters, measured as JSON. Larger is rejected with `too_long` |
+| **One request** | **Under 4 MB**, the host's limit. See [8. Offline play and sync](#8-offline-play-and-sync) |
+| Essay length | No limit of its own, but it counts toward the two limits above |
 
 ## 4. Accounts
 
@@ -483,7 +525,7 @@ Students can replay a level as often as they like. Tests have no `answer`, so sh
 
 1. When a student finishes a level, make a new UUID and save the attempt in the queue straight away, online or not.
 2. Sync when the app opens, when the connection returns, and after each attempt while online. Run only one sync at a time.
-3. Send at most **50 attempts** per call. If there are more, call again.
+3. Send at most **50 attempts** per call, and keep each request **under 4 MB**. Long essays add up: 50 essays of 2,000 words each is already about 0.6 MB, so count the size of the JSON before sending, and send fewer when it is large. If a sync answers `413`, split it in half and send each half. If there are more attempts, call again.
 
 ### What to send
 
@@ -565,6 +607,17 @@ Handle the reply in this order:
    | `already_taken` | This test was already taken. The first result stays |
    | `rejected` | Cannot be saved. `reason` says why. Sending it again will not help |
 
+   A rejected or `already_taken` attempt also has a `code`, so the app can tell the student what happened:
+
+   | `code` | Meaning | Tell the student? |
+   |---|---|---|
+   | `level_removed` | The teacher deleted this level | Yes: "This level was removed by your teacher" |
+   | `test_removed` | The teacher deleted this test | Yes |
+   | `not_published` | The teacher unpublished this activity | Yes |
+   | `already_taken` | This test was taken before. The first result stays | Yes |
+   | `too_long` | The answers are over 200,000 characters | Yes: ask for a shorter essay next time |
+   | `bad_id`, `id_in_use`, `bad_answers`, `no_target` | A bug in the app | No. Log it |
+
 2. **`results`**: save the official scores by attempt `id`. This also brings older attempts that changed, such as an essay the teacher just scored, with the teacher's `feedback`. For tests, `outcome` is `null`.
 3. **`profile` and `attractions`**: replace the saved copies completely.
 4. **`stories` and `assessments`**: download any item you do not have, or whose `version` is higher than yours. Remove saved ones that are no longer listed.
@@ -633,7 +686,32 @@ A 503 in step 1 means photo uploads are not set up, so offer the drawings instea
 
 > **The live address is the real school database.** Use one clearly named test student, such as `TEST-001`, and ask the teacher to delete that student when you finish. Do not run automated tests against it.
 
-If you have the project's code, you can run your own private copy instead. See [README.md](../README.md).
+**Run your own test server instead.** It has its own database, made up data, and no Supabase account. You need Node.js 20.9 or newer and access to the project's code:
+
+1. In the project folder, run `npm install`, then `npm run db:local` and leave it running. It keeps its data in `.localdb/`.
+2. Create a file named `.env.local` with these two lines:
+
+   ```text
+   DATABASE_URL=postgres://postgres:postgres@127.0.0.1:5433/postgres
+   SETUP_CODE=open-sesame
+   ```
+
+3. In a second terminal, run `npm run dev`.
+4. Open http://localhost:3000. It asks for the setup code (`open-sesame`) and creates a teacher account.
+5. Add a section in **Grades & sections**, then click **Add the sample stories** in **Stories**. That gives three levels, a pretest and a posttest.
+6. Point the app at the test server:
+
+   | Where the app runs | Base URL |
+   |---|---|
+   | iOS simulator | `http://localhost:3000/api/v1` |
+   | Android emulator | `http://10.0.2.2:3000/api/v1` |
+   | A real phone on the same Wi-Fi | `http://YOUR-COMPUTER'S-IP:3000/api/v1` (`npm run dev` prints it as "Network") |
+
+   These addresses use `http`, so allow plain HTTP for them in test builds only.
+
+To start again with an empty database, stop `npm run db:local` and delete the `.localdb` folder.
+
+`npm run test:api` plays the part of the app against your test server and checks every rule in this guide.
 
 Try it from a terminal (Mac, Linux or Git Bash):
 

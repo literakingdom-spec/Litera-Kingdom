@@ -54,22 +54,22 @@ export async function throttled(key: string, limit: number, minutes: number) {
   return false
 }
 
-export type LoginResult = { ok: true; user: User } | { ok: false; status: 401 | 403 | 429; error: string }
+export type LoginResult = { ok: true; user: User } | { ok: false; status: 401 | 403 | 429; code: string; error: string }
 
 export async function checkLogin(schoolId: unknown, password: unknown): Promise<LoginResult> {
   const id = typeof schoolId === 'string' ? schoolId.trim() : ''
-  const wrong = { ok: false, status: 401, error: 'That school ID and password do not match.' } as const
+  const wrong = { ok: false, status: 401, code: 'wrong_login', error: 'That school ID and password do not match.' } as const
   if (!id || id.length > 60 || typeof password !== 'string' || !password || password.length > 200) return wrong
   const key = `login:${id.toLowerCase()}`
   if (await throttled(key, 10, 15))
-    return { ok: false, status: 429, error: 'Too many tries. Wait 15 minutes, then sign in again.' }
+    return { ok: false, status: 429, code: 'too_many_tries', error: 'Too many tries. Wait 15 minutes, then sign in again.' }
   const sql = db()
   const [row] = await sql`
     select id, role, school_id, full_name, avatar_url, password_hash, is_active
     from users where lower(school_id) = ${id.toLowerCase()}`
   const matches = await passwordMatches(password, row?.password_hash ?? DUMMY)
   if (!row || !matches) return wrong
-  if (!row.is_active) return { ok: false, status: 403, error: 'This account is turned off. Ask your teacher.' }
+  if (!row.is_active) return { ok: false, status: 403, code: 'account_off', error: 'This account is turned off. Ask your teacher.' }
   await sql`delete from throttle_events where key = ${key}`
   const { password_hash: _, is_active: __, ...user } = row
   return { ok: true, user: user as User }

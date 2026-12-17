@@ -1,9 +1,11 @@
 import 'server-only'
 import { userForToken, type User } from './auth'
 
+/** `message` is a sentence for the student. `code` never changes, so the app can act on it or translate it. */
 export class ApiError extends Error {
   status: number
-  constructor(status: number, message: string) { super(message); this.status = status }
+  code: string
+  constructor(status: number, message: string, code: string) { super(message); this.status = status; this.code = code }
 }
 
 /** Address the phone reached us on, used to turn /ranks/1.svg into a full URL. */
@@ -15,7 +17,7 @@ export function originOf(request: Request) {
 
 export async function readJson(request: Request): Promise<Record<string, any>> {
   const body = await request.json().catch(() => null)
-  if (!body || typeof body !== 'object' || Array.isArray(body)) throw new ApiError(400, 'Send a JSON object.')
+  if (!body || typeof body !== 'object' || Array.isArray(body)) throw new ApiError(400, 'Send a JSON object.', 'bad_json')
   return body
 }
 
@@ -29,9 +31,9 @@ async function respond(run: () => Promise<unknown>) {
   try {
     return Response.json(await run())
   } catch (e) {
-    if (e instanceof ApiError) return Response.json({ error: e.message }, { status: e.status })
+    if (e instanceof ApiError) return Response.json({ error: e.message, code: e.code }, { status: e.status })
     console.error(e)
-    return Response.json({ error: 'Something went wrong on the server. Try again.' }, { status: 500 })
+    return Response.json({ error: 'Something went wrong on the server. Try again.', code: 'server_error' }, { status: 500 })
   }
 }
 
@@ -43,6 +45,6 @@ export const forStudent = (handler: Handler) => (request: Request, context: Cont
   respond(async () => {
     const token = bearer(request)
     const student = token ? await userForToken(token, 'mobile') : null
-    if (student?.role !== 'student') throw new ApiError(401, 'Sign in again.')
+    if (student?.role !== 'student') throw new ApiError(401, 'Sign in again.', 'signed_out')
     return handler(request, { params: await context.params, student, origin: originOf(request) })
   })

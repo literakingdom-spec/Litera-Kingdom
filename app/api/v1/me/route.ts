@@ -10,11 +10,11 @@ export const PATCH = forStudent(async (request, { student, origin }) => {
   const body = await readJson(request)
   const name = body.full_name === undefined ? student.full_name : String(body.full_name).trim().replace(/\s+/g, ' ')
   const problem = nameProblem(name)
-  if (problem) throw new ApiError(422, problem)
+  if (problem) throw new ApiError(422, problem, 'bad_name')
   let avatar = student.avatar_url
   if (body.avatar_url !== undefined) {
     avatar = String(body.avatar_url).replace(`${origin}/`, '/')
-    if (!isAvatar(avatar)) throw new ApiError(422, 'Choose one of the avatars or upload a photo.')
+    if (!isAvatar(avatar)) throw new ApiError(422, 'Choose one of the avatars or upload a photo.', 'bad_avatar')
   }
   await db()`update users set full_name = ${name}, avatar_url = ${avatar} where id = ${student.id}`
   return { profile: await studentProfile(student.id, origin) }

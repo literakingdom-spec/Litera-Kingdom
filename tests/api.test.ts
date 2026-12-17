@@ -202,6 +202,28 @@ test('repeated wrong passwords are slowed down', async () => {
   await sql`delete from throttle_events where key = ${`login:s-${tag}`}`
 })
 
+test('every error has a code the app can act on', async () => {
+  const cases: [Promise<{ status: number; body: any }>, number, string][] = [
+    [api('POST', '/auth/login', { school_id: 'nobody-' + tag, password: 'whatever-1' }, ''), 401, 'wrong_login'],
+    [api('POST', '/auth/register', { school_id: `S-${tag}`, full_name: 'Ana Peña', password: 'olive-tree-9', section_id: section.id }, ''), 422, 'school_id_taken'],
+    [api('POST', '/auth/register', { school_id: 'z', full_name: 'Ana Peña', password: 'olive-tree-9', section_id: section.id }, ''), 422, 'bad_school_id'],
+    [api('POST', '/auth/register', { school_id: 'w-' + tag, full_name: 'Ana Peña', password: 'short', section_id: section.id }, ''), 422, 'bad_password'],
+    [api('GET', '/me', undefined, 'nonsense'), 401, 'signed_out'],
+    [api('GET', `/stories/${randomUUID()}`), 404, 'not_found'],
+    [api('GET', '/no-such-place'), 404, 'not_found'],
+    [api('POST', '/sync', { attempts: 'x' }), 422, 'bad_attempts'],
+    [api('PATCH', '/me', { full_name: 'x' }), 422, 'bad_name'],
+  ]
+  for (const [call, status, code] of cases) {
+    const { status: got, body } = await call
+    assert.deepEqual([got, body.code, typeof body.error], [status, code, 'string'])
+  }
+  const { body } = await api('POST', '/sync', { attempts: [{ id: 'x' }, { id: randomUUID(), answers: {} }, { id: randomUUID(), passage_id: randomUUID(), answers: {} }] })
+  assert.deepEqual(body.received.map((r: any) => r.code), ['bad_id', 'no_target', 'level_removed'])
+  const again = await api('POST', '/sync', { attempts: [{ id: randomUUID(), assessment_id: exam.id, answers: {} }] })
+  assert.deepEqual([again.body.received[0].result, again.body.received[0].code], ['already_taken', 'already_taken'])
+})
+
 test('changing the password signs out other phones', async () => {
   const old = token
   const r = await api('POST', '/me/password', { current_password: 'olive-tree-9', new_password: 'laurel-crown-7' })

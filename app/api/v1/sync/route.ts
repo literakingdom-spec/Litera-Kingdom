@@ -7,9 +7,9 @@ export const maxDuration = 60
 export const POST = forStudent(async (request, { student, origin }) => {
   const body = await readJson(request)
   const attempts = body.attempts ?? []
-  if (!Array.isArray(attempts) || attempts.length > 50) throw new ApiError(422, 'Send attempts as a list of 50 or fewer.')
+  if (!Array.isArray(attempts) || attempts.length > 50) throw new ApiError(422, 'Send attempts as a list of 50 or fewer.', 'bad_attempts')
   const since = body.last_synced_at ? new Date(body.last_synced_at) : null
-  if (since && Number.isNaN(since.getTime())) throw new ApiError(422, 'last_synced_at is not a date.')
+  if (since && Number.isNaN(since.getTime())) throw new ApiError(422, 'last_synced_at is not a date.', 'bad_date')
   // A little early: anything saved while this runs is sent again next time rather than missed.
   const server_time = new Date(Date.now() - 5000).toISOString()
 

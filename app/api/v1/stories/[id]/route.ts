@@ -6,6 +6,6 @@ import { db } from '@/lib/db'
 export const GET = forStudent(async (_request, { params, student, origin }) => {
   const visible = await visibleStories(db(), student.id)
   const snapshot = visible.some((s) => s.id === params.id) ? await storySnapshot(params.id) : null
-  if (!snapshot) throw new ApiError(404, 'That story is not available.')
+  if (!snapshot) throw new ApiError(404, 'That story is not available.', 'not_found')
   return { story: storyForPhone(snapshot, origin) }
 })
